@@ -104,6 +104,15 @@ npx eas-cli@latest login            # free account at expo.dev
 npx eas-cli@latest init             # links this folder to an EAS project
 ```
 
+`app.config.ts` defaults to the team's Expo account and project. To build under
+your own Expo account instead, run `eas init` once (it prints a project ID it
+can't write into the dynamic config) and put both values in `.env.local`:
+
+```bash
+EXPO_OWNER=your-expo-username
+EAS_PROJECT_ID=the-id-eas-init-printed
+```
+
 ### 3. Give the cloud builds your settings
 
 `.env.local` is git-ignored, so EAS doesn't receive it. Push the same values to
@@ -116,6 +125,18 @@ npx eas-cli@latest env:push --environment production --path .env.local
 ```
 
 Re-run after changing a value. (`npx expo start` reads `.env.local` directly.)
+
+Don't push `APP_VARIANT`: an `APP_VARIANT=development` on EAS overrides the
+build profile and produces `com.konkanicompanion.app.dev`, whose SHA-1 Firebase
+doesn't know, so Google sign-in fails. Remove it if it was pushed:
+`npx eas-cli@latest env:delete --variable-name APP_VARIANT --variable-environment <env>`.
+
+The API server must use the **same Firebase project** as the app's
+`EXPO_PUBLIC_FIREBASE_*` values, or every request fails with "Your session has
+expired". For local development, run the website on your PC
+(`npx next dev -H 0.0.0.0 -p 3000` in the repo root) and set
+`EXPO_PUBLIC_API_BASE_URL=http://<your-PC-IP>:3000`, then restart with
+`npx expo start --clear`.
 
 ### 4. Firebase: register the Android app (required for Google sign-in)
 

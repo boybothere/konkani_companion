@@ -22,6 +22,21 @@ const iosServices = process.env.GOOGLE_SERVICES_PLIST ?? "./GoogleService-Info.p
 const hasAndroidServices = fs.existsSync(path.resolve(__dirname, androidServices));
 const hasIosServices = fs.existsSync(path.resolve(__dirname, iosServices));
 
+// Expo account + EAS project. Defaults are the team's; a contributor building
+// under their own Expo account sets EXPO_OWNER and EAS_PROJECT_ID in .env.local.
+// Read directly from .env.local because the EAS CLI doesn't load it.
+function localEnv(name: string): string | undefined {
+  if (process.env[name]) return process.env[name];
+  try {
+    const text = fs.readFileSync(path.resolve(__dirname, ".env.local"), "utf8");
+    return text.match(new RegExp(`^${name}=(.*)$`, "m"))?.[1]?.trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+const OWNER = localEnv("EXPO_OWNER") ?? "boybotherees-team";
+const EAS_PROJECT_ID = localEnv("EAS_PROJECT_ID") ?? "";
+
 // Google Sign-In: with GoogleService-Info.plist the plugin reads everything from it;
 // otherwise iOS needs the reversed client id as a URL scheme.
 const iosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
@@ -33,7 +48,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: NAME,
   slug: "konkani-sangati",
-  owner: "boybotherees-team",
+  owner: OWNER,
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
@@ -79,7 +94,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ],
   experiments: { typedRoutes: true },
   extra: {
-    eas: { projectId: "c4f29de6-4941-4a89-979d-e50ea89e075c" },
+    eas: { projectId: EAS_PROJECT_ID },
     appVariant: VARIANT,
     googleServicesConfigured: { android: hasAndroidServices, ios: hasIosServices },
   },
